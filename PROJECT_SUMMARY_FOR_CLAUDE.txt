@@ -1,0 +1,126 @@
+[Claude에게 전달용] 편의점 VR AI 손님 게임 — 과제에서 한 일 요약
+작성: 2026-12-18 / 과제 마감: 2026-12-17 (v1.1 빌드로 마무리)
+
+이 파일을 새 대화에 붙여 넣으면 이 프로젝트의 배경과 현재 상태를 바로 이해할 수 있게 정리했다.
+대화는 한국어로 한다. 더 자세한 절차는 Docs/Guide.md, 날짜별 기록은 Docs/DevLog.md, 마지막 상태는 Docs/RESUME.md에 있다.
+
+============================================================
+1. 과제
+============================================================
+- 수업: 대학 확장현실(XR). 과제 3 "MetaHuman Convai NPC 액션 연결"과 그 위에 이어 만든 최종 과제 "AI와 함께 하는 몰입형 VR 게임"
+- 과제 3 요구: MetaHuman NPC에 Convai 액션을 연결한다. 공지 슬라이드 절차를 그대로 따른다.
+    Setup Convai Pawn Movement → AnimMontage 생성 → Chatbot Actions 추가 → Create Convai Action Handler
+    → AI MoveTo(Target = Player Pawn, Acceptance Radius 100) → Play Montage → Handle Action Completion
+    → Nav Mesh Bounds Volume
+- 최종 과제 요구 항목과 대응
+    * 나만의 맵: Vuena Store Kit 데모 매장을 복제해 L_Store로 고침
+      (계산대 3개→1개, 출구 문 추가, PlayerStart를 계산대 뒤로)
+    * 개선된 MimicPro(IK Rig + 핸드 트래킹 + VR 템플릿 연동): 적용 완료. 손가락 마디별 추적 추가
+    * 핸드 트래킹 / 조이스틱을 게임 요소로: 손으로 상품 잡기, 단말기 손 터치 결제, 스틱 걷기와 텔레포트
+    * 메타휴먼 플레이어 캐릭터: 미완료. v2로 계획만 세움 (6장)
+    * 나만의 모션 캡처 애니: 스톡 영상 → MetaHuman Animator 몸 추적 → A_PickUp
+    * AI NPC와 역동적 인터랙션: Convai 손님 3명. 음성 대화, 액션, 장보기와 결제 흐름
+
+============================================================
+2. 게임 내용
+============================================================
+플레이어 = 편의점 알바생 (계산대 뒤, VR)
+손님 흐름 (Content/Assignment3/Blueprints/BC_Customer 액터 컴포넌트, 손님 3명 공통)
+ 1) BP_CustomerSpawner가 입구에서 손님 3명 중 하나를 랜덤으로 스폰한다. 바로 전 손님은 제외한다.
+ 2) 손님이 장보기 목록을 만든다. 5종(Snack, Drink, FrozenFood, Dairy, Butcher) 중 1~2개, 독립 랜덤
+ 3) 플레이어가 인사해야 움직이기 시작한다.
+ 4) 선반으로 가서 Convai 'Pick Up' 액션으로 물건을 집는다. 손에 복제본이 붙는다.
+ 5) 다 모으면 계산대에 내려놓는다. 계산대 물건은 물리(중력)로 떨어진다.
+    고기(Butcher)는 플레이어가 정육 진열대 뒤의 스테이크를 계산대에 올려야 한다.
+ 6) BP_PayTerminal: READY ↔ TAP TO CHARGE 표시. 손을 20cm 안에 대면 3초 뒤 결제 완료
+ 7) BeginPickUp: AM_PickUp 몽타주를 재생하고 1.5초 뒤 물건을 집는다(OnPaid). 그다음 출구로 이동
+ 8) 출구에 닿으면 주차장 쪽으로 옮겨 숨긴 뒤 박스 안에서 Destroy한다. 5초 뒤 다음 손님이 나온다.
+기타
+ - 액션: Complain(다가와 화내기, AM_Upset), Thank(제자리 박수, AM_Clap), Pick Up, 기본 Move To + 레벨 Objects(Spot 8개)
+ - 손님마다 서비스 평가 기준이 다르다.
+   Seo는 박수, Jun Ho는 화내거나 무반응, Jameson은 질문하고 시킨 대로 한다.
+ - 말하는 동안 이동 속도를 0으로 하고, 말이 끝나면 이어서 걷는다.
+ - 상황 알림(Context Event)은 Wait Until Conversation Is Idle을 쓴다.
+ - 손님: Seo Yeon(친절, ElevenLabs 'Cindy - Friendly'), Jun Ho(까칠, 반말, 'Harry Kim'), Jameson(친근한 이웃)
+   * MetaHuman 몸은 Fab 무료 Seo, TOKYO Frey, Creator 프리셋(흑인 건장한 남성). 스켈레톤은 셋 다 metahuman_base_skel
+ - 플레이어 입력
+   * 왼손 Y = Push to Talk (IA_PushToTalk)
+   * 왼손 X = 메뉴 (BP_StoreMenu: Restart / Exit)
+   * B = 텔레포트, 왼쪽 스틱 = 걷기
+ - BP_ShopItem: 손이 1.5m 안에 오면 빛남(M_ItemGlow). 잡으면 원래 크기 복제본이 손에 들림
+   (진열품은 무제한). 바닥 물건은 5개가 넘거나 30초가 지나면 삭제
+
+============================================================
+3. 기술 구성
+============================================================
+- Unreal Engine 5.8, VR 템플릿, Windows 데스크톱, Meta Quest + Quest Link (OpenXR)
+- 플러그인: ConvAI 4.0.0-beta.27, MetaHumanCharacter, MetaHumanBodyTracker, MetaHumanLiveLink,
+  OpenXRHandTracking, ModelContextProtocol + AllToolsets(Unreal MCP)
+- GameMode = VRBody_GameMode (Pawn = MimicPro BP_VRCharacter, AnimBP는 UE5 마네킹 스켈레톤 기준)
+- 작업 방식: Claude Code가 Unreal MCP(http://127.0.0.1:8000/mcp)로 블루프린트 노드 생성과 연결,
+  속성, 컴파일과 저장을 했다.
+  * 한국어 에디터에서는 괄호가 든 노드 이름이 write_graph_dsl에서 파싱되지 않아 execute_tool_script로 만들었다.
+  * MCP로 안 되는 것은 사용자가 직접 했다: 레벨 인스턴스 컴포넌트 값(Chatbot Objects), 리타기팅 옵션
+- 빌드: Builds/v1, v1.1 Windows Development (약 3.7GB, 저장소에는 없음)
+
+============================================================
+4. 겪은 문제와 해결 (재발하면 참고)
+============================================================
+- MetaHuman 얼굴이 가까이서 회색 → Forward Shading에서 텍스처 굽기 실패. Forward를 끄고 다시 어셈블한다.
+- VR 머리카락은 항상 카드(Groom 대신)
+- 텔레포트 조준이 안 보임 → 레벨 노출 Bias -8. 조준 머티리얼에 EyeAdaptationInverse를 곱한다.
+  메뉴 위젯도 같은 원인 → Tint 256
+- 메뉴 클릭 안 됨 → WidgetInteraction Trace Channel을 3DWidget으로
+- Restart 후 로딩 아이콘만 보임 → Loading Screen 제거. Restart 전에 IMC_Menu를 Remove Mapping Context
+- 손님이 천장을 뚫고 올라감 → FloatingPawnMovement Constrain to Plane(Z)
+  + Tick 바닥 라인 트레이스(시작 Z 최대 250, 올라서는 높이 20cm)
+- 에디터 크래시: Convai 액션 중 손님 Destroy → Vanish는 바로 지우지 않고 밖으로 옮겨 숨긴 뒤 Tick에서 Destroy.
+  Vanish 앞에 Abort Action Sequence
+- 손님이 "비켜 달라"고 함 → NPC Move To(Counter/Exit)가 게임 AI MoveTo에 덮여 실패 통보를 받은 것.
+  Context 문구로 NPC Move To를 금지했다.
+- 계산대 앞에서 기어감 → Deceleration 250(제동 약 2.8m) → 1000 + 고정 제동거리 40, 도착 반경 15
+- 픽업 애니가 반대 방향 → A_PickUp root를 Z 150° 키(Force Root Lock 해제)
+- Body Tracker 익스포트에서 Body Retargeter를 비우면 키 0개 → /MetaHumanBodyTracker/RTG_MH_IKRig 지정.
+  대상은 스켈레탈 메시만 고를 수 있다.
+- 말해도 손님이 반응 없음 → 마이크 무음. Windows 입력 Headset Microphone(Oculus Virtual Audio Device) 확인.
+  Quest를 벗으면 근접 센서로 마이크가 음소거된다.
+- Convai usage-limit-reached(무료 Interaction 100회) → 교수님 API 키로 바꿈
+- 패키징: VS2022 C++ 워크로드 필요, 에디터를 완전히 끄고 빌드(Live Coding 충돌)
+- 손님 Customer 컴포넌트 Can Ever Tick이 꺼져 있어 출구 판정이 안 됨 → 켬
+
+============================================================
+5. 보안 / 공개 저장소 규칙
+============================================================
+- API 키(Convai, ElevenLabs)는 저장소, 문서, 메모 어디에도 넣지 않는다.
+  Config/DefaultEngine.ini의 API_Key=, AuthToken=은 비워 두고, git clean 필터 stripsecrets가 커밋 때 값을 지운다.
+  clone 후 실행:
+    git config filter.stripsecrets.clean "sed -E 's/^(API_Key|AuthToken)=.*/\1=/'"
+    git config filter.stripsecrets.smudge cat
+- 원래 개발 저장소는 private로 유지한다(옛 커밋에 키가 있음).
+  이 공개 저장소는 키 검사를 한 뒤 커밋 하나로 새로 만들었다.
+- 재배포할 수 없는 에셋은 공개 저장소에서 뺐다:
+  Vuena Store Kit, MetaHumans/Fab, MHC_*, MimicPro, UE 템플릿 콘텐츠, 스톡 영상, 수업 슬라이드, 빌드
+- 남의 것을 복제했거나 남의 것에서 만든 에셋도 뺐다(2026-12-18):
+  L_Store(Vuena 데모 맵 복제), Anim_F_Clap/Looser01(Convai 애니 복제), BP/WBP_StoreMenu(VR 템플릿 복제),
+  A_PickUp·MHP/FCD/IMS_PickUp(스톡 영상에서 만든 것)
+  → 공개 저장소에는 직접 만든 블루프린트, 몽타주, 머티리얼, 입력 액션과 문서만 있다. 원본 전체는 private 저장소 ExtendedReality_P3에 있다.
+
+============================================================
+6. 남은 일 (v2, 마감 후 선택)
+============================================================
+- 메타휴먼 플레이어 캐릭터
+  * BP_VRCharacter를 BP_VRCharacter_MH로 복제해 작업한다.
+  * A안: 마네킹 메시 자리에 메타휴먼 몸을 넣고 기존 AnimBP를 그대로 쓴다.
+  * B안: 마네킹은 숨기고, 메타휴먼 몸을 Retarget Pose From Mesh로 따라가게 한다.
+  * 1인칭에서는 얼굴과 머리카락을 Owner No See로 숨긴다.
+  * 결정 대기: 점원 외모(Creator 프리셋 / Fab), 거울 유무
+- v1.1에서 다시 확인할 것: Jameson이 물건 하나를 집은 뒤 다음 행동을 이어가는지, 같은 손님이 연달아 안 나오는지
+
+============================================================
+7. 작업 규칙 (이 프로젝트에서 Claude가 지킨 것)
+============================================================
+- 과제 공지 슬라이드의 노드와 체크값을 그대로 따른다(Behavior Tree 등 다른 방식으로 바꾸지 않는다).
+- 한 번에 하나만 바꾸고 확인한다. 잘 되는 부분은 건드리지 않는다.
+- MetaHuman 자세는 MCP 뷰포트 캡처로 판단하지 않고 사용자 스크린샷으로 본다.
+- 단계마다 Guide.md(손으로 재현할 수 있는 절차), RESUME.md, DevLog.md를 갱신하고 커밋한다.
+- 맵과 소품은 직접 만들지 않고 에셋을 쓴다.

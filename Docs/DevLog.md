@@ -1,0 +1,137 @@
+# DevLog
+
+## 2026-12-08
+- UE 5.8 VR 템플릿으로 `ConvenienceStoreGame` 생성(사용자).
+- 저장소 `rocky55737/ExtendedReality_P3` PUBLIC → **PRIVATE** 전환 (Vuena 재배포 금지 라이선스, Convai API 키, MetaHuman 에셋 때문).
+- 루트 `.gitignore`를 프로젝트 폴더로 옮긴 상태 확인 → 패턴이 폴더 기준이라 정상 동작. IDE·zip·`Content/Developers`·`.claude/settings.local.json` 제외 추가.
+- Git LFS 설정(`.uasset/.umap/.fbx/이미지/오디오`).
+- 엔진 내장 Unreal MCP(`ModelContextProtocol`, 기본 포트 8000, 경로 `/mcp`) 발견 → 플러그인 활성화 + `bAutoStartServer=True` + `.mcp.json`.
+- `Assignment3_Handoff.md` → `Docs/`로 이동. `CLAUDE.md`, `Docs/Guide.md`, `Docs/RESUME.md` 작성.
+- 에디터 재시작 후 MCP(`unreal`) 자동 연결 확인 — ConvaiToolset(Setup/Action) 노출, `ConvAI` 4.0.0-beta.27(엔진 Marketplace 폴더)·`MetaHumanCharacter` 활성 확인. Convai 기본 액션 애니(`Anim_M_Looser01`, `Anim_M_Clap`) 존재 확인.
+- 폴더 `/Game/Assignment3/{Maps,Blueprints,Anims,MetaHumans}` 생성(MCP). 빈 폴더는 Git에 안 올라가므로 다른 PC에선 다시 만들어야 함.
+- 결정: 손님 MetaHuman은 1명으로 프로젝트 완성 → 최소 3명으로 늘려 제출 → 시간 남으면 추가.
+- 사용자: Convai API 키 입력(Google 로그인 → `DefaultEngine.ini` 저장 확인), 공지 슬라이드 7장 추가 → `Docs/slides/01~07_*.png`로 목적별 이름 변경, Handoff 2장 참조 갱신 + 7번(NavMesh 19~20단계) 추가.
+- 문제: Convai Google 로그인 콜백이 `HttpServerModule` 리스너를 전부 정지 → MCP 8000 포트도 닫힘(ECONNREFUSED). 해결: 에디터 재시작.
+- 문제: GameFeatureData 에셋 매니저 항목 없음 팝업 → 팝업에서 "예"(에디터가 DefaultGame.ini에 추가).
+- 재시작 후 확인: `DefaultGame.ini`에 `+PrimaryAssetTypesToScan=(PrimaryAssetType="GameFeatureData", ...)` 추가됨, 새 로그에 경고 없음, MCP 재연결 OK.
+- (이전) 막힘: 슬라이드 이미지 없음, Vuena 미구매, Convai API 키 미입력(Config에 없음) → 사용자 작업 대기.
+
+## 2026-12-09
+- Vuena Store Kit v3.1.1 (UE 프로젝트판) 다운로드 확인(사용자, Downloads에 압축 해제됨).
+- 키트 에셋 895개 참조 스캔 → `/Game/VuenaStore` + 엔진 기본만 참조 → Migrate 대신 에디터 끈 상태에서 `Content/VuenaStore` 폴더 복사(파일 899개, 67MB). 데모 맵 4개(Demo_Checkout_BackRoom, Demo_Store_Day/Night, Overview).
+- 에디터 꺼져 있어 MCP 미연결(ECONNREFUSED) → 다음: 에디터 켜서 키트 로드·데모 맵 확인.
+- 에디터 실행 후 MCP 연결 OK. Demo_Store_Day 로드 → Vuena 관련 오류 없음, 완성 매장(StaticMesh ~5,850, 조명, PlayerStart, 시네마틱) 확인.
+- `Demo_Store_Day` → `/Game/Assignment3/Maps/L_Store` 복제. 문제: 복제 직후 load_level이 "unsaved changes"로 거부 → save_assets 후 로드 OK.
+- 사용자 결정: 계산대 3개 중 가운데(X 1240) 1개만 남기고 창문과 나란히 90° 회전, 셀프 계산대는 유지. 1단계로 양옆 계산대 2개 + 그 위 상품 6개 삭제·저장.
+- 남은 계산대(`checkout_conveyor_300_0300`)를 제자리에서 Yaw 90→180으로 회전(창문과 나란히, X 1090~1390 / Y -253~-157), 위 상품 2개도 같은 중심으로 회전. 새 자리에 겹치는 액터 없음 확인.
+- 문제: "가로로"를 창문과 나란히로 해석해 돌렸더니 사용자 시점(입구→매장 안)에선 반대(세로)였음. 해결: 계산대·상품을 원래 Transform으로 되돌림.
+- 정정: 사용자의 "반대편"은 방향이 거꾸로라는 뜻이었음 → 계산대 Yaw 0(창문과 나란히, Yaw 180의 반대 방향)으로 놓고 상품 2개도 같은 중심으로 회전·저장.
+- 사용자 제안: 문이 입구 하나뿐 → 계산 후 나갈 출구 필요. 앞벽 유리창 `wall_2m_storefront_0133`(X 1400~1600)을 지우고 같은 자리에 `SM_door_sliding_auto`(1600,0,0 Yaw 180)를 배치 = `door_sliding_auto_exit`. 뒷벽 직원문은 계산대와 멀어 사용 안 함.
+- 사용자 확인: 계산대 방향 OK. PlayerStart를 유리창과 계산대 사이 (1240,-80,100) Yaw -90으로 이동, 겹침 없음 확인·저장.
+- 물리 체크(trace): 벽·창·바닥·계산대·진열대 충돌 OK. 자동문 2개는 닫힌 정적 메시(BlockAll)라 통과 불가. 시네마틱 LS_FlyThrough_Day bAutoPlay=false.
+- 문제: 복제한 L_Store의 GameMode Override가 GameModeBase → VR Pawn이 안 나옴. 해결: BP_XRGameMode로 변경·저장.
+- VR Preview 1차(사용자): 시작 위치·방향 OK, 텔레포트 안 됨·회전 끊김. 원인: BP_XRPawn 텔레포트는 ProjectPointToNavigation을 쓰는데 L_Store에 NavMesh 없음. 해결: NavMeshBoundsVolume (900,-700,100) 스케일 (8.9,6.9,2) 추가 → RecastNavMesh 자동 생성·저장. 회전 끊김은 템플릿 기본 스냅 턴.
+
+## 2026-12-10
+- 사용자: 최종 과제(AI와 함께하는 몰입형 VR 게임 — Map Customization, 개선된 MimicPro(IK Rig+Handtracking+VR Template 연동), 핸드/조이스틱 트래킹, MetaHuman 플레이 캐릭터, 모션 캡처 애니, AI NPC)에 맞게 MimicPro를 플레이어로 넣기로 함.
+- `Downloads/MimicPro_Transfer/Content/MimicPro` → `Content/MimicPro` 복사(272파일, diff 동일), VRBodySave.sav → Saved/SaveGames. DefaultInput.ini에 IMC_VRBody_Character 추가.
+- 에디터(MCP): BP_VRCharacter·BP_VRBodyComponent·VRBody_GameMode·UE5_VRBody_AnimBP·UI_BP 컴파일(경고=에러) 통과, 리디렉터 0, 로그 오류 없음. L_Store GameMode Override BP_XRGameMode → VRBody_GameMode, RecastNavMesh Runtime Generation Static → Dynamic, 저장.
+- 사용자: 손↔컨트롤러 전환이 잘 안 됨, 손가락 마디별 추적 필요. 원인 조사(엔진 소스): GetHandTrackingState의 bValid = HasReceivedJointPoses(한 번 받으면 계속 true, 값은 얼어 있음), 실제 추적 여부는 TrackingStatus(isActive). 해결: Calculate Bone Transforms에서 Equal(Enum) TrackingStatus==Tracked로 DbgHTValid·키포인트 저장 Branch를 바꾸고, HandMode = DbgHTValid만(NOT IsTracked·AND 삭제). 컴파일 OK·저장. 손가락 마디별 추적은 전환 확인 후 진행.
+- 사용자: 여전히 전환 안 됨, 이전 프로젝트(Downloads/VRProject) 문서 참고 지시. VRProject 문서: 원래 식(bValid AND NOT IsTracked)이 노트북에서 실측 정상. 16:02 테스트 로그상 Game class = VRBody_GameMode_C, Pawn = BP_VRCharacter_C_0 → World Settings는 정상(사용자 추정 아님). 이전 프로젝트와 차이 비교: XRFramework·MimicPro 에셋은 같음(BP_XRGameMode는 엔진 빌드 표시만 다름), **DefaultInput.ini만 다름** — 이전엔 IMC_Default 자리에 IMC_VRBody_Character. IMC_Default는 그립→IA_Grab_*, 오른스틱Y→IA_Move를 매핑해 MimicPro 입력과 중복. 조치: BP_VRBodyComponent 전환 식을 원래대로 복원(IsTracked/NOT/AND 재생성, 컴파일·저장), DefaultInput.ini를 이전 프로젝트와 동일하게. VR 중 변수 기록용 pie_sampler.py 백그라운드 대기.
+- 측정 1(16:20, 43초, 에디터 재시작 전): 양손 내내 DbgHTValid=T, HTHandMode=T, HTBlend=1, 손목 위치 계속 변함(최대 73cm) → 손 데이터는 정상으로 들어옴. 손 모드가 한 번도 꺼지지 않음 = 컨트롤러 IsTracked가 계속 false. 진단용 변수 DbgCtrlTrackedL/R(IsTracked 값) 추가·저장(Cast 다음, Set HTHandMode 앞). sampler에 컨트롤러 MotionSource·위치 기록 추가.
+- 측정 2(16:27, 26초, 에디터 재시작 후·입력 설정 반영): DbgCtrlTrackedL/R 내내 false, 손은 내내 추적(HandMode=T). 컨트롤러 컴포넌트 위치도 손 쪽 값만. → 컨트롤러 포즈가 OpenXR에서 UE로 전혀 안 들어옴. 로그에 OpenXR 바인딩 오류(XR_ERROR, xrSuggest 실패) 없음. 프로젝트 설정(플러그인·OpenXR·입력·MotionSource LeftGrip)은 이전 프로젝트와 동일 → Link/헤드셋 쪽 확인 필요(Link 홈에서 컨트롤러 추적 여부, L_XRTemplate 템플릿 폰 비교).
+- 사용자: 에디터 재시작해도 컨트롤러 추적 안 됨 → 오늘은 여기서 중단. RESUME 0번에 막힌 점·내일 확인할 질문 3개 정리.
+
+## 2026-12-12
+- resume: MCP 연결 OK, git clean. 오늘 로그에 OpenXR 초기화 정상, VR Preview 기록 없음.
+- 사용자: 노트북에서 잘 되던 프로젝트가 새 PC로 옮긴 뒤 이상함 → Link/MQDH 설정 문제로 보고 수업 가이드(Link Developer Runtime Features, USB 디버깅, MQDH Active, 근접 센서·경계 끄기)부터 진행. Guide 5-11로 정리.
+- 사용자 스크린샷: Link v210 — 개발자 런타임 기능 ON, 알 수 없는 출처 ON, OpenXR 런타임 = Link 활성. "OpenXR을 통한 손 추적" 스위치는 v210에 없음(로그상 XR_EXT_hand_tracking은 이미 들어옴) → Guide 5-9·5-10·5-11 문구 수정. MQDH: Quest 2 Connected, Link Status Loading / Device State Ready.
+- 측정 3(17:27, Link 재설정 후, L_Store): DbgCtrlTrackedL/R 내내 false. 맨손 구간엔 Left/Right Controller 컴포넌트 위치가 손을 따라 움직임(런타임이 손으로 grip 포즈를 흉내). 17:27:47~17:28:02(컨트롤러 쥔 구간으로 추정)엔 손목·컨트롤러 값이 **둘 다 완전히 멈춤** → 사용자가 본 "컨트롤러 잡으면 캐릭터 멈춤"과 일치. 컨트롤러 포즈가 UE로 안 들어옴. BP_VRCharacter Left Controller와 템플릿 BP_XRPawn MotionControllerLeftGrip 설정 동일(LeftGrip, Player 0). 참고: Link 기기 화면에 Touch 배터리·상태 표시 없음, GPU 드라이버 610.88(Link 경고: 591.86 이후 버전 멈춤 버그), 런타임 1.210.
+- 사용자: Quest 시스템의 투명한 손이 Link 전·Link 홈·VR Preview 어디서나 보이고, 컨트롤러 쥐면 모델은 멈추고 투명한 손만 움직임 → 가설: 앱이 입력 포커스를 못 받음(세션 VISIBLE, FOCUSED 아님). LogHMD Verbose로 세션 상태 확인 준비. 사용자가 NVIDIA 드라이버 591.86 이하로 롤백 후 재시작하기로 함. 측정 스크립트를 `Tools/pie_sampler.py`로, 측정 3 결과를 `Docs/measure_2026-12-12_L_Store.txt`로 저장.
+- 측정 4(17:53, NVIDIA 591.86 롤백·재시작 후, L_Store, LogHMD Verbose): 세션이 **XR_SESSION_STATE_FOCUSED까지 정상 도달**(17:53:28, 17:54:05 두 번) → "입력 포커스 없음" 가설 기각. 그래도 DbgCtrlTrackedL/R 내내 false, 손 추적만 valid. 17:54:03에 세션이 STOPPING→IDLE→다시 FOCUSED(원인 사용자 확인 필요). 로그에 OpenXR 입력 바인딩 오류 없음(IA 설명 중복 경고만). 결과 `Docs/measure4_2026-12-12_L_Store.txt`.
+- 사용자 확인: L_XRTemplate(템플릿 BP_XRPawn)과 이전 노트북 프로젝트도 이 PC에서 같은 증상 → **프로젝트 문제 아님**. PC Link 앱 기기 화면에 "컨트롤러를 찾을 수 없음" 표시. Meta 버튼 메뉴는 됨, 투명한 손은 항상 보임 → 헤드셋이 컨트롤러를 추적 대상으로 못 잡음(페어링/추적) 쪽으로 진행.
+- **해결**: 사용자가 헤드셋에서 컨트롤러를 다시 페어링 → VR Preview에서 컨트롤러 정상. 원인은 컨트롤러 페어링/추적 상태(Link 앱 "컨트롤러를 찾을 수 없음"). Guide 5-11에 증상·해결 추가.
+- 손가락 마디별 추적(0-1) 착수. 사용자 요청: 입력 판정(세 손가락=잡기, 검지, 엄지)은 그대로, 보이는 손가락 움직임만 마디별로. 기존 검지 등은 포즈 애니(A_IndexCurl 등)를 값 하나로 섞는 방식이라 복사로는 마디별이 안 됨 → 손목 정렬과 같은 MakeRotFromXY 방식으로 뼈별 오프셋(레퍼런스 포즈) + 추적 마디 방향 계산, AnimGraph 끝에 Modify Bone 30개(World, Replace, Alpha=HTBlend). Guide 5-12.
+- 문제: 한국어 에디터에서 MCP write_graph_dsl이 `같음(==)`·`Get(사본)` 등 괄호 든 노드 ID를 못 읽어 그래프가 일부만 생성됨 → execute_tool_script로 create_node/connect_pins 하는 스크립트로 해결. 배열 함수 입력에 Break 결과를 바로 꽂으면 "레퍼런스 파라미터에 읽기 전용 변수" 오류 → 로컬 변수 경유. 두 BP 컴파일·저장 OK, VR 확인 전.
+- VR 확인 1차(21:32): 왼손 손가락 마디 추적 잘 됨, **오른손 손가락이 반대로 접힘**. 측정(samples5): FingerOffsetsL/R 15개지만 값이 전부 0. 원인: MimicPro가 런타임("Monitor, Apply, & Rep SKM Changes")에 메시를 넣기 전 첫 프레임에 보정값을 계산해 뼈를 못 찾고 0으로 굳음(왼손은 0이어도 우연히 맞음). 해결: 보정값 계산 Branch에 `GetBoneIndex(hand_x) != -1` 조건 추가. 컴파일·저장, 재확인 대기.
+- VR 확인 2차(21:37): 오른손 접히는 방향 OK. 사용자: "맨손 편 자세가 기본자세가 아님(컨트롤러 쥘 때 자세로)". 원인: 추적 회전으로 뼈를 통째로 덮어써서 편 손 = 레퍼런스(쭉 편) 자세. 변경: 편 손 대비 굽힘 Δ만 부모 마디 기준으로 계산해 애니 기본 자세 위에 Bone Space Additive로 더함(ComputeFingerOffsets가 레퍼런스 프레임·손 프레임도 반환, 31개; UpdateFingerRots 재작성; Modify Bone 30개 Add/Bone Space). 컴파일·저장, 재확인 대기.
+- 문제: Additive 방식(81bb671)이 사용자 요청(오른손만)과 달리 왼손까지 바꿔 잘 되던 왼손도 망가짐 → **되돌림**(UpdateFingerRots = K ∘ 추적프레임, Modify Bone 30개 Replace/World). 교훈: 사용자가 말한 손만 고친다, 잘 되는 쪽(왼손)은 기준으로 두고 건드리지 않는다. 샘플러에 오프셋/회전 전체값 1회 덤프 추가.
+- 측정(samples8): FingerOffsetsL/R 31개 전부 (0,0,0) → RefRelToHand가 런타임에 레퍼런스 포즈를 못 읽음(원인 미해결). 즉 양손 모두 "뼈 회전 = 추적 프레임" 그대로였고, 왼손은 Manny 왼손 뼈 축이 그 프레임과 맞아서 잘 됨. 임시 Control Rig(`/Game/_Tmp/CR_MannyProbe`, 커밋 안 함)로 SKM_Manny 레퍼런스 포즈를 읽어 계산: 오른손을 왼손 거울로 만드는 보정 = 15개 모두 Yaw 180. **오른손에만** SetArrayElem 루프로 적용, 왼손 그대로.
+- 사용자 확인: 오른손 Yaw 180 보정 후 양손 다 잘 됨. 새 문제: 엄지를 쭉 펴면 끝마디가 길이 방향으로 돎 → 원인: 엄지 방향이 손바닥 가로축과 거의 나란해져 MakeRotFromXY 기준이 무너짐. 해결: thumb_03만 Y 기준을 thumb_02 프레임의 옆축(GetRightVector)으로(경첩처럼 앞뒤로만). 양손 공통, 다른 손가락은 그대로.
+- 사용자 확인: 엄지 끝마디 문제 해결, **핸드트래킹 단계 완료**. RESUME 정리(컨트롤러·손가락 항목 완료로 이동).
+- MimicPro 확인(사용자): 캘리브레이션·스틱 걷기·몸 보임 OK, B 텔레포트 됨. 문은 그대로 두기로 결정. 문제: 텔레포트 조준(포물선·도착 표시) 둘 다 안 보임 → 조사 중. 둘 다 나이아가라(NS_TeleportTrace, BP_TeleportVisualizer 안 NS_TeleportRing). 로그에 나이아가라 오류 없음. 측정 스크립트에 TP 변수 기록 추가.
+- 텔레포트 조준: 측정상 로직 정상(Visualizer 보이기·경로 점 9~20). 사용자: MimicPro 데모·L_XRTemplate에선 보임 → L_Store만 문제. 원인 = L_Store PostProcessVolume 노출 Manual·Bias -8, 조준 머티리얼은 Additive Unlit → 1/256. 해결: M_TeleportNoise·M_TeleportCylinder Emissive 앞에 EyeAdaptationInverse(노출 되돌림). 매장 밝기는 그대로. (MCP 스크립트 검증 단계 오류 2번 — 상태 재확인 후 이어서 함, 중복 노드 없음)
+- 사용자: 도착 원은 보임, 포물선은 안 보임 → NS_TeleportTrace는 별도 머티리얼 DefaultRibbonMaterial_NoGradient(Additive Unlit, Emissive = Particle Color RGB) → 같은 EyeAdaptationInverse 보정 추가.
+- 사용자 확인: 텔레포트 포물선·도착 원 잘 보임 → 해결. 다음 단계 손님 1 MetaHuman 시작.
+- 메타휴먼 의상이 적어 Fab 무료 에픽 공식 의상 5개(후드티·스웨터·티셔츠 5종·청바지·카고 바지) 설치 → `/Game/Fab/MetaHuman`(약 2.8GB). Creator 의상 목록용으로 프로젝트 세팅 MetaHuman Character → Wardrobe Paths에 `/Game/Fab/MetaHuman`, 슬롯 Outfits, ChaosOutfitAsset 추가(엔진 기본 WardrobeSections와 같은 형식). Creator에서 보이는지 사용자 확인 대기. 2.8GB 커밋 여부 결정 필요.
+- 사용자 결정: Fab 의상(2.8GB)은 커밋 안 함 → .gitignore에 Content/Fab/ 추가(임시 에셋 Content/_Tmp/도). 다른 PC에선 Fab에서 다시 설치.
+- 2026-12-12 손님 얼굴: Fab 무료 한국인 프리셋 없음(동양인 태그는 Seo만 현대풍). 사진·다운로드 영상으로는 Identity 불가(깊이 데이터 필요) + 실존 인물 얼굴 무단 복제는 하지 않음. Seo(`/Game/Fab/MetaHuman/MHC_Seo`) 설치 → 빈 MHC_Customer1 삭제 후 Seo 복제해 `/Game/Assignment3/MetaHumans/MHC_Customer1`로 저장. DefaultEngine.ini에 메타휴먼용 r.GPUSkin.Support16BitBoneIndex·UnlimitedBoneInfluences=True(에디터가 추가).
+- 2026-12-13 손님 1 조립 완료(사용자): Seo 복사본 + 후드티·청바지 → /Game/MetaHumans/MHC_Seo/BP_MHC_Seo (출력 루트 기본값 유지, Common 공용 폴더 생성). 의상 머티리얼이 git 제외된 /Game/Fab 원본을 참조함을 Guide에 기록.
+- 2026-12-13 리타기팅(사용자: metahuman_base_skel root=Animation, pelvis=AnimationScaled) → MCP SetupConvaiCharacter(BP_MHC_Seo, 이전 Character ID)로 챗봇·FaceSync(BS_MHA)·Face/Body 애님 지정, LanguageCode=ko-KR(챗봇 컴포넌트 변수명은 ConvaiChatbot). Idle 자세 사용자 확인 대기.
+- 2026-12-13 액션(Guide 9): SetupConvaiPawnMovement, Anim_F_Looser01/Anim_F_Clap 복제(/Game/Assignment3/Anims), AddConvaiAction Complain·Thank, 핸들러 2개, 슬라이드 06 그래프(AI MoveTo→Play Montage→완료 / OnFail·OnInterrupted→실패 완료) MCP로 구성·컴파일·저장. 몽타주 생성 도구가 MCP에 없어 사용자에게 요청.
+- 2026-12-13 사용자가 AM_Upset·AM_Clap 생성 → MCP로 Play Montage에 지정(Complain=AM_Upset, Thank=AM_Clap), 컴파일·저장. 문제: set_pin_value 후 BP가 dirty가 안 돼 저장 안 됨 → 노드 위치 재설정으로 dirty 만든 뒤 저장해 해결. 미커밋이던 L_Store(Seo 배치)·BP_VRCharacter(FingerBones 반영)·L_XRTemplate(GameMode 변경)은 내용 확인 후 사용자 지시로 커밋.
+- 2026-12-13 Seo 얼굴이 가까이서만 짙은 회색(멀리선 정상). 원인: 구운 얼굴 피부색 텍스처 T_Head_BC(2048)가 회색 체크무늬로 구워짐 — 12-12 15:07:32 어셈블 때 같은 초에 Creator 피부 머티리얼 M_skin_unified_UI 셰이더가 Internal Error(메모리 부족 추정)로 실패 → 기본 머티리얼로 구워짐. LOD5~7용 T_Head_LOD5to7_BC·몸 T_Body_BC는 정상. (Forward Shading 의심해 얼굴 MI 셰이딩 모델을 Default Lit으로 시험 → 효과 없어 원복, 미저장)
+- 2026-12-13 진짜 원인 확인: 메모리가 아니라 Creator 피부 머티리얼 M_skin_unified_UI가 "Shader is using too many SRVs: 67~72 (only 64 supported)"로 컴파일 실패(Forward Shading 프로젝트에서 텍스처 슬롯 초과, 재현됨 — 오늘 재어셈블 때도 동일). 실패하면 기본 머티리얼로 구워져 T_Head_BC가 체크무늬가 됨. 게임용 M_skin_unified_baked는 정상 컴파일.
+- 2026-12-13 해결: 사용자가 Forward Shading 끄고 _Rebake로 재어셈블 → 새 T_Head_BC 정상 → MI_Face_Skin_Baked_LOD0 "Basecolor Baked"를 새 텍스처로 교체, 피부 정상(사용자 확인). Forward Shading 다시 켬. 이어서 가까이서 머리카락 듬성듬성(Strands) → r.HairStrands.Strands 0 시험 OK(사용자) → DefaultEngine.ini [SystemSettings]에 영구 적용. Guide 6-A·6-B 추가.
+- 2026-12-13 _Rebake 정리: T_Head_BC 외 80개 삭제(MCP, 수 분 걸림), 기존 회색 T_Head_BC 삭제 후 새 것을 /Game/MetaHumans/MHC_Seo/Face/Baked로 이동(리다이렉터 안 남음), _Rebake 폴더 삭제. MI LOD0가 새 경로 참조 확인.
+- 2026-12-13 레벨(Guide 10): Seo → 입구 안쪽 (300,-250,20) Yaw 180, BP_VRCharacter에 BP_ConvaiPlayerComponent 추가(SetupConvaiPlayer), TargetPoint Spot_Ramen/Drink/Counter/Exit 배치(상품 위치 집계로 자리 결정, 폴더 Gameplay/Spots), NavMesh는 기존 것 유지. 다음: Objects 4개 사용자 입력.
+- 2026-12-13 사용자 피드백 반영: Seo가 Yaw 180에서 벽을 봄 → Yaw -90(앞쪽=+X), Spot_Ramen→Spot_Snack, Spot_Entrance (300,-130) 추가, 도난 방지 게이트 2개를 입구→출구 양쪽(X 1430/1570, Y -155)으로 이동.
+- 2026-12-13 Spot 추가: FrozenFood(1030,-1240), Dairy(555,-1240), Butcher(290,-1080, 정육=deli_counter 앞). 사용자 확인: Seo 방향·출구 게이트 OK.
+- 2026-12-13 사용자가 Seo 챗봇 Objects 8개 입력 → MCP로 EnvironmentData.objects 읽어 Ref·Name 8개 모두 맞게 연결됨 확인(액션 10개, bEnableActions=true). Counter 설명에 '물어보러 오는 곳'도 추가(사용자).
+- 2026-12-13 말하기 버튼 = 왼손 Y: IA_PushToTalk(IA_Jump 복제) + IMC_VRBody_Character에 OculusTouch_Left_Y_Click 매핑, BP_VRCharacter에 ConvaiPlayer → Start/Stop Talking 노드. 문제: 새 입력 액션이 MCP 노드 목록에 안 떠 이벤트 노드는 사용자 몫. 사고: create_node(IA_Jump)가 기존 노드를 돌려줘서 그걸 지움 → git 원본을 임시로 열어 Triggered→Jump 확인 후 같은 자리에 복구, 임시 폴더 삭제.
+- 2026-12-13 사용자 결정: 물건 집기 규칙(Spot 5곳 진열 1개·복제해서 손에·최대 2개·손님 퇴장 시 삭제·바닥 3개 초과/15초 삭제·손님은 Convai Pick Up 액션).
+- 2026-12-13 사용자가 IA_PushToTalk 이벤트 노드 배치·연결(Started→Start Talking, Completed→Stop Talking) → MCP로 연결 확인.
+- 2026-12-13 물건 집기 1단계: BP_ShopItem(SmallCube 복제, 진열 시 물리 끔·놓으면 물리 켬), 잡히면 같은 자리에 진열품 재스폰, 놓으면 15초 타이머·바닥 3개 초과 시 오래된 것 삭제. 진열 물건 5개 배치(Item_Snack/Drink/FrozenFood/Dairy/Butcher). 문제: write_graph_dsl 무동작 → 노드 개별 생성. 손 트레이스는 PhysicsBody만 → 냉장고 안 선반에 캔 배치 가능.
+- 2026-12-13 물건 집기 다시 함(사용자 피드백: 위치 어긋남·보라색): 원인은 추정 배치 + SmallCube의 MI_VRColorway 덮어쓰기. 원래 상품 4개를 위치·메시 그대로 BP_ShopItem으로 교체(bounds 동일 확인), 가까이(150cm) 가면 Overlay Material로 M_ItemGlow, 잡으면 손엔 원래 크기·진열품은 절반 크기 재스폰(3번에 소진), 바닥 타이머 30초. Butcher는 상품 액터 없음.
+- 2026-12-13 정육: 카운터 고기가 메시 일부라 잡을 상품 없음 → 사용자 결정으로 카운터 안쪽 작업대(Z 90)에 스테이크 Item_Butcher를 놓고, 손님이 부탁하면 플레이어가 안쪽으로 들어가 건네주는 방식으로 함.
+- 2026-12-13 카운터 안쪽 통로(90cm)에 내비메시 없음 → RecastNavMesh Agent Radius 35→30, Cell Size(Default/High) 19→10. 사용자가 Spot_Butcher 설명 수정.
+- 2026-12-13 셀 10으로 진열대·바구니 윗면에도 내비메시가 생김(사용자 스크린샷) → 매장 전체 Z 25~300에 Nav Modifier Volume(NavArea_Null)을 놓아 바닥만 남김.
+- 2026-12-13 Nav Modifier Volume(Z 25~300)이 바닥 내비메시까지 지움 → 삭제. Agent Radius 35 + Cell Size 10으로 바꿈(진열대 윗면은 깎이고 통로는 남는 계산). 진열품 축소 방식은 지금대로 유지(사용자 확정).
+- 2026-12-13 사용자 정정: 진열품 축소·3회 소진은 오해였음 → 진열품·손 모두 원래 크기·무제한 꺼내기로 바꿈(HandleGrabbed의 Remaining 분기·×0.5 삭제). 바닥(안 쥔) 물건 한도 3→5.
+- 2026-12-13 빛이 안 보임 → 원인 ① 레벨 노출 -8(M_ItemGlow에 EyeAdaptationInverse 추가, 밝기 올림) ② 폰 거리 150은 VR에서 안 맞음 → 양손(Left/Right Controller) 중 가까운 손과 30cm 이내로 바꿈. 내비메시는 사용자 결정으로 지금 상태 유지. 물건 크기·개수 제한은 사용자 확인 완료.
+- 2026-12-13 빛 거리 30cm→1.5m(사용자). 냉동 상품을 섬형 냉동고 아이스크림 통 → 서 있는 냉동고 Berry Ice Pops(lolly_box_b, 메시 일체형이라 겹쳐 놓음, 아이스크림 통 원복). 스테이크를 deli 뒤 → 정육 진열대 뒤(Y -1260)로 이동.
+- 2026-12-13 VR에서 말해도 손님 무반응 → 로그 확인: 서버 연결 OK, 음성 인식 0개·idle 경고(마이크 무음). Y 그래프는 정상. 사용자가 마이크 쪽 해결 → 대화 됨. Spot_Butcher는 사용자가 직접 옮김, 빛·냉동·스테이크 확인 OK.
+- 2026-12-13 손님 흐름(Guide 13): BC_Customer 컴포넌트(목록·Pick Up·계산대·건네받기·퇴장), BP_ShopItem Category·건네기, Seo에 Pick Up 액션·Init, BP_PayTerminal(글자 안 보임 → M_TerminalText에 EyeAdaptationInverse ×6), BP_CustomerSpawner. 문제: Get Convai Chatbot을 FaceAnim 쪽으로 골라 컴파일 오류 → 컴포넌트 변수로 교체 / Text 핀에 MCP로 값 못 넣음 → To Text(String) 거침 / IsWaitingPayment가 실행 핀 함수라 실행선에 끼움.
+- 2026-12-13 VR: 손님이 Frozen Food로 Move To 하다 천장 뚫고 올라감 → 원인 FloatingPawnMovement(중력 없음) + 목표 근처 바닥 내비 없음(로그 'No Convai-resolved navigation path') → Constrain to Plane Z.
+- 2026-12-13 손님 중력: BC_Customer Tick → 위치+50 ~ -300 Line Trace For Objects(WorldStatic) → 맞은 곳에 Set Actor Location. 문제: Object Types 배열 핀은 값만 넣으면 컴파일 오류 → Make Array 연결.
+- 2026-12-13 손님 흐름 수정(사용자 VR 피드백): 결제 후 손님이 계산대 물건 다시 집음(Placed 배열, OnPaid), 고기는 계산대 위에 놓고 결제(CounterMeat·MeatNeeded, IsWaitingPayment 조건), 손바닥 중심 맞춤(AcquireItem), Thank 제자리, Exit 80cm 도착 시 Vanish, 단말기 READY/TAP TO CHARGE·20cm, 계산대 위 물건 30초 삭제 제외. 문제: Sequence 노드 이름 못 찾음 → 바닥 맞춤 뒤에 이어 붙임.
+- 2026-12-13 하루 마감: Spot 설명 위치(액터 Tags 인덱스 2) 가이드에 명시. VR 테스트는 2026-12-14부터 — RESUME 맨 위 체크리스트 10항목.
+- 2026-12-14 VR 테스트 1회차 중 에디터 크래시(UConvaiMoveToTask::StartOwnedMove 접근 위반). 원인: AI가 Thank + Move To Exit을 같이 보냄 → 박수 중 BC_Customer가 손님 Vanish → 끊긴 몽타주의 HandleActionCompletion이 다음 액션 Move To를 삭제 중인 손님에게 실행. 해결: Vanish 맨 앞에 Abort Action Sequence(Chatbot) — 큐를 비워 이후 완료 신호 무시. 이번 판에서 Drink Fridge Pick Up → 계산대 → 결제 요청까지는 진행됨.
+- 2026-12-14 VR 2회차 또 같은 크래시(첫 손님 박수 직후). 진짜 원인: Leave의 AI MoveTo(Exit) 진행 중 박수 몽타주 끝 → Convai가 Move To Exit 시작 → 우리 AI MoveTo 취소 → On Fail → Vanish가 Convai StartOwnedMove 안에서 손님 Destroy. 해결(사용자 제안): Vanish는 Abort + 숨김·콜리전 끔·(0,0,-5000) 텔레포트·Gone=true만, 실제 DestroyActor는 Event Tick에서 Gone && Z<-4000일 때. 문제: `<` 노드 type id가 'float<float'로 안 만들어짐 → '유틸리티|연산자|작음(<)'로 만들고 Z 연결하면 float<float이 됨.
+- 2026-12-14 VR 3회차: 크래시는 없음. 문제 ① 숨긴 손님이 안 지워져 다음 손님 안 나옴(지하 -5000 텔레포트 후 돌던 이동 + 평면 제한 Z로 끌려간 것으로 추정) ② Exit 도착 전 사라짐(Leave On Fail → Vanish). 해결(사용자 결정): Leave에서 Vanish 제거·On Fail은 1초 뒤 재이동, Vanish는 Tick Exit 80cm에서만 → 주차장(1500,450,20) 텔레포트 + Controller Stop Movement, Tick은 Gone && 주차장 박스 안이면 Destroy. 손님 위치 확인용 Print String 로그 `[Customer]`(1초마다 위치·State 등). 메모: 더하기 노드 type id는 '유틸리티|연산자|추가'.
+- 2026-12-14 실행 안 됨: 로그에 Convai `usage-limit-reached` → 서버가 연결 끊음(사용량 한도, 코드 문제 아님). 기존 캐릭터는 이전 프로젝트의 남자 페르소나("Jameson")였음 → 한국인 여성 새 캐릭터 + ElevenLabs 목소리로 가기로 함(Guide 14). ElevenLabs 키는 convai.com에만 넣고 저장소엔 안 남김.
+- 2026-12-14 Convai Usage 확인: Interaction 100/100, 초기화 12-18. Convai 새 캐릭터 Seo Yeon 생성(ID 35839e38-…, 한국어만). 문제: 언어를 한국어로 바꾸자 목소리가 Andrew(남성)로 자동 변경 → 여성 목소리 다시 지정 필요. ElevenLabs는 이 Chrome에 로그인 안 돼 있음.
+
+- 2026-12-14 손님 1 Character ID를 Seo Yeon(35839e38-…)으로 교체(MCP SetBlueprintPropertyAndPropagate). 목소리 Cindy - Friendly는 ElevenLabs 계정이 교수님 것이라 My Voices 추가 요청 중. Convai 한도로 대화 테스트 보류, VR 장비 정리 → 손님 2·3 만들기 시작: 손님 2 = Fab 무료 TOKYO Metahuman Frey 다운로드.
+- 2026-12-14 손님 3 결정(사용자): Creator 프리셋의 흑인 건장한 외국인 남성, Convai는 기존 Jameson 캐릭터 재사용. Frey 다운로드는 아직 진행 중(LogFab 1 in flight).
+- 2026-12-14 손님 2 Frey: Frey 전용 머리 WI_Middle_part의 Pipeline=None이라 대머리 → 기본 머리로 조립(사용자). 조립 결과 스켈레톤이 손님 1과 같음 → 리타기팅 생략. MCP로 Pawn Movement·Convai 연결·액션 목록(Seo에서 environmentData 복사)·평면 제한·태그·BC_Customer·이벤트 그래프(노드 생성·연결 스크립트, Seo와 연결·값 비교 일치) → 컴파일·저장. 스포너 Spawn Actor Class ← Select(Seo, Frey) ← Random Integer(2). 문제: 프로젝트 세팅 Convai API Key 칸은 읽기 전용 → Convai Editor 창 Account 탭에서 바꿈(Guide 14-4).
+- 2026-12-14 Convai 사용자 계정에 손님 2 캐릭터 Jun Ho 생성(한국어만, 임시 목소리 Andrew Male), 성격 변경: Seo Yeon 친절·스몰토크 / Jun Ho 까칠·건방(반말). Release 불필요(최신 = 저장된 초안). BP_MHC_Frey Character ID 교체.
+- 2026-12-14 사용자 지시: Convai 키 저장소에서 삭제 → DefaultEngine.ini에 git clean 필터(stripsecrets)로 API_Key·AuthToken 값만 빼고 커밋, .gitignore에 *key*. 과거 커밋(00b0fbd, 0647261)엔 키가 남음.
+- 2026-12-14 손님 3 BP_MHC_Customer3 설정(공용 스켈레톤, Jameson ID, Frey와 같은 스크립트로 그래프 생성·Seo와 비교 일치), 스포너 Select에 Option 2 + Random Integer Max 3. 손님 3명 완료.
+- 2026-12-14 하루 마감: 손님 3명 완성(테스트 전). 12-15 할 일은 RESUME 맨 위.
+- 2026-12-15 resume: 레벨에 놓인 손님 없음 확인(스포너만 만듦). MCP로 데스크톱 PIE 15초 → 교수님 Convai 키로 내 계정 캐릭터 Seo Yeon 접속 성공(OnConnectedToServer), 한국어 인사("안녕하세요, 오늘도 가게가 참 깔끔하네요…") + 액션 Gesture → Move To/Pick Up Snack Shelf·Drink Fridge 수신, 오류(usage-limit·character not found) 없음. 마이크 대화·Frey/Customer3는 사용자 테스트로.
+- 2026-12-15 Seo Yeon 목소리 Cindy - Friendly 지정·Save draft(브라우저, 교수님 My Voices 동기화로 목록에 뜸). Jun Ho Voice library 창 열어 둠(사용자가 고름). 사용자 테스트: 마이크 대화 OK(접속 불량으로 한 번 끊김), 얼굴·머리 OK, VR 흐름 OK.
+- 2026-12-15 Jun Ho 목소리 = ElevenLabs Harry Kim - Conversational(사용자 선택), Save draft. 교수님 ElevenLabs 한국어 목소리 19개가 이미 동기화돼 있었음.
+- 2026-12-15 Jameson Core Description = 아주 친근한 동네 이웃(브라우저, Save draft). 계산대 물건 공중에 뜸 → 원인 PlaceOnCounter가 Z 108에 물리 끈 채 고정 → Collision 켠 뒤 Simulate Physics(true)로 순서 바꿈(MCP), 컴파일·저장. 픽업 모션: Convai(/ConvAI/.../Motion)·프로젝트에 Pick/Grab 애니 없음 → 사용자에게 선택 요청.
+- 2026-12-15 픽업 모션: 사용자 지적대로 외부 영상 모캡 대신 엔진 MetaHuman Body Tracker(영상→몸 애니) + MetaHuman Live Link 사용. 둘 다 꺼져 있어 켬. 문제: MCP SetPluginEnabled가 .uproject에 안 써서 직접 Plugins에 추가. 재시작 필요.
+- 2026-12-15 픽업 모션: 영상 115장 → IMS/FCD/MHP_PickUp(Monocular, Body Tracking) → 프로세스 OK → A_PickUp 익스포트. 문제: 타깃에 스켈레톤이 안 보임 → 몸 애니는 스켈레탈 메시만 허용(SKM_MHC_Customer1_BodyMesh). 리타기터 비우면 키 0개 → RTG_MH_IKRig 지정해 115키.
+- 2026-12-15 AM_PickUp 연결: BC_Customer.BeginPickUp(State 3 → Montage Play AM_PickUp → SetTimerByFunctionName OnPaid 1.5s), BP_PayTerminal OnPaid 호출을 BeginPickUp으로 교체. 컴파일 경고 없음. 문제: 사용자가 애니 창 프리뷰 메시 바꿔 A_PickUp 저장됨 → git restore로 커밋 버전 복구.
+- 2026-12-15 VR 테스트 피드백: Seo 출구 못 나감 → BP_MHC_Seo Customer 컴포넌트 bCanEverTick=false였음(Jameson은 true, 로그에 Seo [Customer] 줄 0개로 발견) → true. Jameson 천장 위(Z 325) → Convai 이동은 순간이동 안 함(소스 확인), 원인 미상 → Tick 트레이스 Start를 ComponentMin(…, Z 250)으로 제한, End = Start−350.
+- 2026-12-15 2차 피드백: 냉동고 오르기=발 붙이기 트레이스가 50cm 계단식으로 올라탐 → 20cm. Pick Up 반경 100. TryPickUp에 AM_PickUp. A_PickUp bForceRootLock(방향 반대 추정 수정). Convai 말 우선: AddContextEvent Delivery=WaitUntilConversationIsIdle(로그 InterruptSpeech 원인), Leave에 IsTalking 대기, Tick에서 IsTalking이면 FloatingPawnMovement MaxSpeed 0 + MoveBlockDetection 끔.
+- 2026-12-15 손님별 평가 기준: BC_Customer Init 문구(인사 받기 전 Move To/Pick Up 금지), Leave 문구(각자 기준으로 Thank/Complain/무반응). Convai Seo·Jun Ho·Jameson Core Description 교체(JS로 textarea 값 설정 + input 이벤트 → Save draft, 새로고침 확인).
+- 2026-12-15 테스트 피드백 수정: Tick의 Set MaxSpeed가 Chatbot 비었을 때 533회 오류 → Is Valid 가드. Jun Ho 출구 93cm 앞 정지 → 판정 80→120. 계산대에서 등지고 섬 → AI MoveTo(계산대) 성공 시 Set Actor Rotation(Yaw 90).
+- 2026-12-15 집기 모션 반대(애니 pelvis에 180° 회전) → 재생 중 Body Yaw +180 후 3.8초 뒤 복구(PlayPickUp/EndPickUp), AM_PickUp 블렌드 0. 진열대 물건은 Hidden 후 1.5초 뒤 표시. 집는 동안 MaxSpeed 0. '비켜 달라'는 NPC Move To(Counter/Exit)가 게임 AI MoveTo에 덮여 실패 통보 받은 것 → 문구로 Move To 금지.
+- 2026-12-15 Body 180° 회전은 Face가 안 따라와 취소(블렌드 0.25 복구), 애니는 사용자가 다시 만들기로. TryPickUp에 Find Look at Rotation(Yaw만)으로 물건 쪽 보기. '비켜' 해결·물건 표시 타이밍 OK 확인.
+- 2026-12-15 사용자가 A_PickUp root를 Z 180° Key(Force Root Lock 해제) 후 저장. UE5엔 Apply 버튼 없음(트랜스폼 커브 자동 적용).
+- 2026-12-15 A_PickUp root 회전 180° → 150°(사용자, 너무 많이 돌아 보임).
+- 2026-12-15 v1 Windows Development 빌드 성공(3.7GB). 막힌 것: ①Windows SDK·MSVC 없음 → VS2022 C++ 워크로드 설치(관리자 PowerShell 필요, 일반이면 5007) ②-build 빼면 Editor.target 없음 오류(플러그인 때문에 코드 프로젝트 취급) ③에디터 켜져 있으면 Live Coding으로 실패 → 에디터 완전 종료 후 성공. vc_redist를 _Prerequisites에 복사.
+- 2026-12-15 v1.1: 계산대 끝에서 기어가던 원인 = 감속 250(제동 ~2.8m) → Deceleration 1000 + 고정 제동거리 40, 도착 반경 40→15. 즉시 회전(SetActorRotation) → MoveComponentTo 0.8초 ease 후 물건 놓기. VR 템플릿 BP_Menu/WBP_Menu 복제(BP_StoreMenu) + 손 Aim 컨트롤러·WidgetInteraction 추가 + 왼손 X Press/키보드 X → IA_Menu_Toggle_Left 로 메뉴 토글(종료 버튼).
+- 2026-12-15 X 메뉴 버튼이 검게 보임 → 포스트프로세스 수동 노출 Bias -8 때문(UI 1/256) → 위젯 Tint 256으로 상쇄.
+- 2026-12-15 메뉴 클릭 안 됨 → WidgetInteraction Trace Channel이 Visibility(위젯은 3DWidget 채널만 Block) → 3DWidget으로 변경.
+- 2026-12-15 Restart 후 VR에 로딩 아이콘만 남음 → WBP_StoreMenu의 Set Loading Screen·Delay 제거, 바로 Open Level(L_Store).
+- 2026-12-15 메뉴 버튼 점검: Passthrough(대상 없음)·Reset Orientation(전신 캐릭터 어긋남) 숨김. Restart 시 IMC_Menu가 로컬플레이어에 남아 트리거를 계속 가져가는 문제 → Restart 전에 Remove Mapping Context(IMC_Menu).
+- 2026-12-15 메뉴 Restart·Exit 동작 확인(사용자). 종료 버튼 글자 'Real life' → 'Exit'.
+- 2026-12-15 v1.1 계산대 도착·회전 OK(사용자). Jameson이 물건 하나 집고 가만히 서 있음 → 로그상 다음 신호가 없어서 → AcquireItem 끝에 '선반 물건 남았으면 계속하거나 점원에게 도움 요청' Context Event(Always, 대화 쉴 때) 추가(Guide 18-7).
+- 2026-12-15 스포너: 바로 전 손님 제외하고 랜덤(LastIndex, (Last+Rand(1~2))%3, BeginPlay에서 Last 무작위 초기화). Guide 18-8.
+- 2026-12-15 v1.1 패키징 성공: Builds/v1.1/Windows (3.7GB, 오류 0, 1분 19초), _Prerequisites 복사. Guide 18-9.
+- 2026-12-15 v2(메타휴먼 플레이어) 계획 정리(RESUME 맨 위 '다음 할 일'): A안 메시 교체 → B안 Retarget Pose From Mesh, 1인칭 머리 숨김. 외모·거울은 사용자 결정 대기. 오늘 작업 종료.
